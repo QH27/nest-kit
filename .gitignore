@@ -1,0 +1,21 @@
+# Bí mật: không bao giờ commit
+.env
+.env.*
+!.env.example
+
+# Phụ thuộc và output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Prisma Client sinh ra
+src/generated/
+
+# Log, file tạm
+*.log
+.DS_Store
+Thumbs.db
+
+# Cấu hình Claude Code riêng của từng máy
+.claude/settings.local.json

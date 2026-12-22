@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(npx -y skills@1.12.2 add nestjs/agent-skills --skill nestjs nestjs-feature nestjs-auth nestjs-testing nestjs-production -a claude-code -y)",
+      "Bash(npx -y skills@1.12.2 add prisma/skills --skill prisma-cli prisma-client-api prisma-upgrade-v7 -a claude-code -y)",
+      "Bash(npx -y skills@1.12.2 list)",
+      "Bash(node -v)",
+      "Bash(npm -v)",
+      "Bash(git --version)",
+      "Bash(psql --version)",
+      "Bash(redis-cli --version)",
+      "PowerShell(npx -y skills@1.12.2 add nestjs/agent-skills --skill nestjs nestjs-feature nestjs-auth nestjs-testing nestjs-production -a claude-code -y)",
+      "PowerShell(npx -y skills@1.12.2 add prisma/skills --skill prisma-cli prisma-client-api prisma-upgrade-v7 -a claude-code -y)",
+      "PowerShell(npx -y skills@1.12.2 list)",
+      "PowerShell(node -v)",
+      "PowerShell(npm -v)",
+      "PowerShell(git --version)",
+      "PowerShell(psql --version)",
+      "PowerShell(redis-cli --version)",
+      "Edit(/CLAUDE.md)",
+      "Edit(/docs/**)",
+      "WebFetch(domain:docs.nestjs.com)",
+      "WebFetch(domain:www.prisma.io)",
+      "WebFetch(domain:docs.bullmq.io)",
+      "WebFetch(domain:zod.dev)",
+      "WebFetch(domain:redis.io)",
+      "WebFetch(domain:www.postgresql.org)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "PowerShell(git commit *)",
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(npm install -g *)",
+      "PowerShell(npm install -g *)",
+      "Bash(npm i -g *)",
+      "PowerShell(npm i -g *)"
+    ],
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Edit(!.env.example)"
+    ]
+  }
+}

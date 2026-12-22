@@ -1,0 +1,61 @@
+{
+  "skills": {
+    "nestjs": {
+      "commit": "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9",
+      "computedHash": "7e8020077ee6b03a9e95b51084a480c1b6ba63b0a6b6f609d2c9773761c76cee",
+      "skillPath": "plugins/nestjs/skills/nestjs/SKILL.md",
+      "source": "nestjs/agent-skills",
+      "sourceType": "github"
+    },
+    "nestjs-auth": {
+      "commit": "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9",
+      "computedHash": "868f0cd3611dd8d6073e3b3e59fab1ad2c11cecab50c7eb864ea4c0ab383ce1f",
+      "skillPath": "plugins/nestjs/skills/nestjs-auth/SKILL.md",
+      "source": "nestjs/agent-skills",
+      "sourceType": "github"
+    },
+    "nestjs-feature": {
+      "commit": "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9",
+      "computedHash": "8831f1049023a69412b23ed5680525f56855ceb911085d9790042e2dbd8e7e78",
+      "skillPath": "plugins/nestjs/skills/nestjs-feature/SKILL.md",
+      "source": "nestjs/agent-skills",
+      "sourceType": "github"
+    },
+    "nestjs-production": {
+      "commit": "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9",
+      "computedHash": "434ae7d6f3545cca3a8f5d6579e789d6a0b9c8000d5e43439cf08306103c6db6",
+      "skillPath": "plugins/nestjs/skills/nestjs-production/SKILL.md",
+      "source": "nestjs/agent-skills",
+      "sourceType": "github"
+    },
+    "nestjs-testing": {
+      "commit": "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9",
+      "computedHash": "8fe4c16f00372cb49e98296db2eb029b473065a83492062e781004f9eccc17d5",
+      "skillPath": "plugins/nestjs/skills/nestjs-testing/SKILL.md",
+      "source": "nestjs/agent-skills",
+      "sourceType": "github"
+    },
+    "prisma-cli": {
+      "commit": "92986ad575a33dfb0ed511d7d8a388598d34e2c0",
+      "computedHash": "410b5b91579a3a5c7588089c2ab6b0d92b85afe925cf0f3dff21ff527d815adf",
+      "skillPath": "prisma-cli/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-client-api": {
+      "commit": "92986ad575a33dfb0ed511d7d8a388598d34e2c0",
+      "computedHash": "74f1588304b61af83b53ab51f6cf3b53b1661fdbdc5f38e7e2c6d0fc354c6e61",
+      "skillPath": "prisma-client-api/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    },
+    "prisma-upgrade-v7": {
+      "commit": "92986ad575a33dfb0ed511d7d8a388598d34e2c0",
+      "computedHash": "b712a82a7d3292c7666a4cbc595d8a24bc8fa7e2073e9bfd56cdbec184faaa47",
+      "skillPath": "prisma-upgrade-v7/SKILL.md",
+      "source": "prisma/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
