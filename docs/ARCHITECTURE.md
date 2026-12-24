@@ -225,7 +225,7 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 | Node (máy này) | 24.21.0 | Nest CLI 12 cần 24.15 trở lên ở nhánh 24. |
 | npm (máy này) | 11.19.0 | |
 | `@nestjs/core`, `@nestjs/cli` | 12.7.6, 12.1.0 | |
-| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | 7.10.1 | Tag `latest` của `prisma` là 8.0.0-rc.45. Luôn cài kèm `@7`. |
+| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | 7.10.1 | Tag `latest` của `prisma` là 8.0.1 (GA, tra lại ngày 2026-12-24). Luôn cài kèm `@7`. Prisma 7 hỗ trợ PostgreSQL 9.6 tới 18. |
 | `zod` | 4.6.7 | Swagger cần 4.2 trở lên. |
 | `bullmq`, `@nestjs/bullmq` | 6.9.0, 12.1.0 | |
 | `vitest`, `supertest` | 5.1.2, 7.3.2 | |
@@ -239,7 +239,7 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 
 ### Đã cài
 
-`npm ls --depth=0` ngày 2026-12-22, sau `nest new` và `npm install @nestjs/terminus`.
+`npm ls --depth=0` ngày 2026-12-22, sau `nest new` và `npm install @nestjs/terminus`. Ngày 2026-12-24 gỡ `@nestjs/mau`.
 
 | Gói | Bản | Ghi chú |
 |---|---|---|
@@ -254,7 +254,6 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 | `prettier` | 3.10.3 | |
 | `rxjs`, `reflect-metadata` | 7.8.2, 0.2.2 | |
 | `@types/node`, `@types/express`, `source-map-support` | 24.19.5, 5.0.6, 0.5.21 | |
-| `@nestjs/mau` | 0.2.9 | Dev, cho script `deploy` lên Mau. Cả 5 lỗ hổng `npm audit` báo đều qua gói này (`undici`, `tmp`). Chờ chủ repo quyết có gỡ không. |
 
 ## 13. Chưa kiểm chứng
 
@@ -299,3 +298,4 @@ Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng qu
 | Storage Redis cho throttler: `@nest-lab/throttler-storage-redis`. | Không có gói chính hãng; tài liệu Nest trỏ tới gói này. Chủ repo duyệt. | 2026-12-22 |
 | Xóa `AppController`, `AppService` và hai test mẫu của scaffold. | Không có trong cây đích. `GET /health` là route đầu tiên. | 2026-12-22 |
 | `.gitignore` viết tay: `.env`, `.env.*` (trừ `.env.example`), `node_modules/`, `dist/`, `src/generated/`. | `nest new --skip-git` không sinh `.gitignore`. | 2026-12-22 |
+| Gỡ `@nestjs/mau` và script `deploy`. | Repo không deploy lên Mau. Gói kéo theo 5 lỗ hổng `npm audit` (2 high); gỡ xong `npm audit` báo 0. Chủ repo duyệt. | 2026-12-24 |

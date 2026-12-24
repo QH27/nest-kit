@@ -18,7 +18,7 @@ Việc đã làm: cài 8 skill ngoài, viết 4 skill riêng, viết `CLAUDE.md`
 
 ## Giai đoạn 1. Khởi tạo
 
-**Trạng thái:** xong ngày 2026-12-22, chờ chủ repo duyệt. Khác kế hoạch: `nest new --skip-git` không sinh `.gitignore` nên viết tay (việc 4); đã xóa `AppController`, `AppService` mẫu. Lý do ở bảng quyết định của `docs/ARCHITECTURE.md`.
+**Trạng thái:** xong ngày 2026-12-22, chủ repo duyệt ngày 2026-12-24. Khác kế hoạch: `nest new --skip-git` không sinh `.gitignore` nên viết tay (việc 4); đã xóa `AppController`, `AppService` mẫu. Lý do ở bảng quyết định của `docs/ARCHITECTURE.md`.
 
 Việc cần làm:
 

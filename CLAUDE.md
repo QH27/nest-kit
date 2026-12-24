@@ -32,7 +32,7 @@ Bản cụ thể đã tra trên npm: `docs/ARCHITECTURE.md` mục 12. Không đ�
 
 Skill riêng ở `.claude/skills/`: `add-module`, `add-query`, `add-queue-job`, `debug-with-evidence`. 8 skill ngoài liệt kê trong `docs/SKILLS.md`.
 
-Trạng thái: xong giai đoạn 1 (khởi tạo), chờ chủ repo duyệt. Không tự sang giai đoạn kế tiếp khi chủ repo chưa duyệt.
+Trạng thái: giai đoạn 1 đã duyệt, đang làm giai đoạn 2 (nền và auth). Không tự sang giai đoạn kế tiếp khi chủ repo chưa duyệt.
 
 ## Lệnh
 
@@ -56,7 +56,7 @@ Chưa kiểm chứng (gói chưa cài hoặc script chưa có):
 - `npx prisma db seed`: chạy `prisma/seed.ts`.
 - `npx prisma migrate deploy`: áp migration đã có (test, production).
 
-Chưa cài `prisma` vào project thì không chạy `npx prisma ...`: npx sẽ tải bản `latest` là Prisma 8 RC. Lệnh Prisma làm mất dữ liệu (`migrate reset`, `db push --force-reset`, `db push --accept-data-loss`) phải hỏi chủ repo ngay trước khi chạy.
+Chưa cài `prisma` vào project thì không chạy `npx prisma ...`: npx sẽ tải bản `latest` là Prisma 8. Lệnh Prisma làm mất dữ liệu (`migrate reset`, `db push --force-reset`, `db push --accept-data-loss`) phải hỏi chủ repo ngay trước khi chạy.
 
 Chạy server ở nền thì ghi PID và dừng theo PID. Không dừng tiến trình theo tên. Trên Windows, `npm` chạy `node` ở tiến trình con: dừng cả cây bằng `taskkill /PID <pid> /T /F`.
 
