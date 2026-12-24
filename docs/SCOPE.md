@@ -12,9 +12,9 @@ Dòng format: `- [ ] Việc | file dự kiến | nguồn: ghi chú`
 
 ## Nền
 
-- [ ] Validate env | `src/config/env.schema.ts` | có sẵn: `@nestjs/config` với `validationSchema` Zod
+- [x] Validate env | `src/config/env.schema.ts` | có sẵn: `@nestjs/config` với `validationSchema` Zod
 - [ ] Exception filter | `src/common/http-exception.filter.ts` | ghép lại: đổi lỗi của Nest, auth, throttler sang contract
-- [ ] Request ID trong log | `src/common/request-id.middleware.ts`, `src/common/request-context.ts`, `src/common/logger.ts` | tự viết: middleware, AsyncLocalStorage, `ConsoleLogger` JSON
+- [x] Request ID trong log | `src/common/request-id.middleware.ts`, `src/common/request-context.ts`, `src/common/logger.ts` | tự viết: middleware, AsyncLocalStorage, `ConsoleLogger` JSON
 - [ ] Swagger | `src/common/swagger.ts`, `src/main.ts` | có sẵn: `@nestjs/swagger`, Zod 4.2+ tự sinh schema
 - [ ] Health check | `src/infra/health/` | ghép lại: `@nestjs/terminus` với `PrismaHealthIndicator`, indicator Redis tự viết
 - [ ] Tắt an toàn | `src/main.ts`, `src/worker.ts` | có sẵn: `enableShutdownHooks()`, `gracefulShutdownTimeoutMs` của terminus

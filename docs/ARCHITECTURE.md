@@ -44,13 +44,13 @@ Thêm so với cây trên, ghi trong bảng quyết định (mục 14):
 | `src/worker.ts` | `NestFactory.createApplicationContext(WorkerModule)`, `enableShutdownHooks()`. Không mở cổng HTTP. | Controller. |
 | `src/app.module.ts` | Import config, infra, module tính năng, filter và guard toàn cục. Không khai báo processor. | Provider của tính năng. |
 | `src/config/` | `env.schema.ts`: schema Zod cho `process.env`, truyền vào `ConfigModule.forRoot({ validationSchema })`. Kiểu `Env` suy ra từ schema. | Đọc `process.env` ở nơi khác. |
-| `src/common/` | `src/common/http-exception.filter.ts`, `src/common/request-id.middleware.ts`, `src/common/request-context.ts` (AsyncLocalStorage giữ request ID), `src/common/logger.ts`, `src/common/pagination.ts`, `src/common/sort.ts`, `src/common/swagger.ts`, `src/common/configure-app.ts` (prefix, filter, middleware: dùng chung cho `main.ts` và e2e), kiểu dùng chung. | Import từ `modules/`. |
+| `src/common/` | `src/common/http-exception.filter.ts`, `src/common/request-id.middleware.ts`, `src/common/request-context.ts` (AsyncLocalStorage giữ request ID), `src/common/logger.ts`, `src/common/pagination.ts`, `src/common/sort.ts`, `src/common/swagger.ts`, `src/common/validation.ts` (`ValidationFailedException`, pipe cho `APP_PIPE`), `src/common/configure-app.ts` (middleware request ID, prefix, Swagger: dùng chung cho `main.ts` và e2e), kiểu dùng chung. | Import từ `modules/`. |
 | `src/infra/prisma/` | `src/infra/prisma/prisma.service.ts` (`PrismaService` kế thừa `PrismaClient`, adapter `PrismaPg`, `$connect` lúc init, `$disconnect` lúc tắt), `src/infra/prisma/prisma.module.ts`. | Truy vấn của tính năng. |
 | `src/infra/redis/` | Client ioredis, store cache (`@keyv/redis`), storage cho throttler, `LockStore` Redis cho `@nestjs/locks`. | Logic nghiệp vụ. |
 | `src/infra/queue/` | `BullModule.forRootAsync`, tùy chọn giữ job (`removeOnComplete`, `removeOnFail`), hàm xem và thử lại job lỗi. | Processor (nằm trong module). |
 | `src/infra/storage/` | Cấu hình `@nestjs/storage` (S3Disk cho MinIO/R2/S3, LocalDisk khi dev). | Metadata file (nằm trong `modules/files`). |
 | `src/infra/mail/` | Cấu hình `@nestjs/mail`: transport SMTP hoặc nhà cung cấp, `LogMailTransport` khi dev, `InMemoryMailTransport` khi test. | Nội dung email (nằm trong `modules/notifications`). |
-| `src/infra/health/` | Controller `/health` (liveness, không chạm database) và `/ready` (Prisma, Redis). | |
+| `src/infra/health/` | Controller `/health` (liveness, không chạm database) và `/ready` (Prisma, Redis). `health-check.filter.ts` giữ nguyên 503 và body của terminus. | |
 | `src/modules/<tên>/` | Một tính năng trọn vẹn: module, controller, service, repository, schema Zod, policy, job, processor, unit test. | Code dùng chung cho nhiều module. |
 | `test/` | E2e `<tên>.e2e-spec.ts`, setup tạo database test, helper đăng nhập. | Unit test (nằm cạnh file nguồn). |
 
@@ -116,14 +116,15 @@ Tổng quát cho module `<tên>`: `src/modules/<tên>/<tên>.module.ts`, `src/mo
 ## 6. HTTP
 
 - Prefix: `setGlobalPrefix('api/v1', { exclude: ['health', 'ready'] })`. Swagger ở `/docs`, chỉ bật khi `NODE_ENV` khác `production`.
-- Validate: `StandardSchemaValidationPipe` toàn cục (đăng ký bằng `APP_PIPE` để e2e cũng có). Mỗi tham số khai báo `{ schema }` bằng Zod 4. Query string boolean dùng `z.stringbool()`.
+- Validate: `StandardSchemaValidationPipe` toàn cục (đăng ký bằng `APP_PIPE` để e2e cũng có). Mỗi tham số khai báo `{ schema }` bằng Zod 4. Query string boolean dùng `z.stringbool()`. Pipe dựng với `exceptionFactory` ném `ValidationFailedException` (`src/common/validation.ts`): `field` là đường dẫn nối bằng dấu chấm (`items.0.name`), chuỗi rỗng khi lỗi nằm ở gốc giá trị.
 - CORS: không bật. Web gọi API từ Next.js server, mobile không cần CORS.
 - Request ID: middleware đọc `X-Request-Id` (chỉ nhận `^[\w.-]{1,128}$`), không có thì sinh UUID, gắn vào response header và `AsyncLocalStorage`. Middleware chạy trước guard nên cả 401, 403, 429 cũng có header. Logger (`ConsoleLogger` JSON) thêm `requestId` vào mọi dòng log. Body lỗi lấy `requestId` từ cùng chỗ.
 - Log: `redact: ['password', 'authorization', 'accessToken', 'refreshToken']`. `redact` chỉ che field trong object, nên không bao giờ nối token hay mật khẩu vào chuỗi message.
+- Đường dẫn ngoài `/api/v1` không có route (ví dụ `/`, hay `/docs` khi production): Nest chỉ gắn handler 404 và handler lỗi dưới global prefix, nên Express trả trang 404 HTML mặc định. Contract chỉ áp cho `/api/v1`.
 
 ### Đổi lỗi sang contract
 
-`src/common/http-exception.filter.ts` là filter toàn cục duy nhất (`APP_FILTER`). Nó giữ header mà nơi ném lỗi đã đặt (`WWW-Authenticate`, `Retry-After`).
+`src/common/http-exception.filter.ts` là filter toàn cục duy nhất (`APP_FILTER`). Nó giữ header mà nơi ném lỗi đã đặt (`WWW-Authenticate`, `Retry-After`). Status chỉ có một `errorCode` thì filter tự đặt. 401 có nhiều `errorCode`, nên nơi ném lỗi phải đặt `errorCode` trong body của exception, ví dụ `new UnauthorizedException({ errorCode: 'invalid_credentials', message })`. Riêng `/health` và `/ready` dùng filter của controller, giữ nguyên 503 của terminus.
 
 | Nguồn lỗi | Status | `errorCode` |
 |---|---|---|
@@ -137,7 +138,7 @@ Tổng quát cho module `<tên>`: `src/modules/<tên>/<tên>.module.ts`, `src/mo
 | `NotFoundException` | 404 | `not_found` |
 | `ConflictException` | 409 | `conflict` |
 | `ThrottlerException` | 429 | `rate_limited`. Thiếu header `Retry-After` (throttler có tên chỉ gửi `Retry-After-<tên>`) thì filter đặt từ giá trị đó. |
-| Mọi lỗi khác | 500 | `internal_error`. Log stack kèm `requestId`, message trả về là câu chung. |
+| Mọi lỗi khác, kể cả `HttpException` có status hoặc `errorCode` ngoài bảng (ví dụ 413 body quá lớn) | 500 | `internal_error`. Log stack kèm `requestId`, message trả về là câu chung. |
 
 Gặp lỗi có status ngoài bảng contract (ví dụ 413 body quá lớn, 422 và 409 của `@nestjs/idempotency`, 503 và 504 của `@nestjs/resilience`): dừng và hỏi chủ repo trước khi thêm `errorCode`, vì đó là đổi contract.
 
@@ -239,13 +240,16 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 
 ### Đã cài
 
-`npm ls --depth=0` ngày 2026-12-22, sau `nest new` và `npm install @nestjs/terminus`. Ngày 2026-12-24 gỡ `@nestjs/mau`.
+`npm ls --depth=0` ngày 2026-12-22, sau `nest new` và `npm install @nestjs/terminus`. Ngày 2026-12-24 gỡ `@nestjs/mau`; cài `@nestjs/config`, `zod`, `@nestjs/swagger`.
 
 | Gói | Bản | Ghi chú |
 |---|---|---|
 | `@nestjs/common`, `@nestjs/core`, `@nestjs/platform-express`, `@nestjs/testing` | 12.7.6 | |
 | `@nestjs/cli`, `@nestjs/schematics` | 12.1.0 | |
 | `@nestjs/terminus` | 12.2.1 | |
+| `@nestjs/config` | 12.1.2 | |
+| `zod` | 4.6.7 | |
+| `@nestjs/swagger` | 12.2.0 | Kéo theo `swagger-ui-dist` 5.36.0 và `@scarf/scarf` 1.4.0; script `postinstall` của `@scarf/scarf` bị chặn (mục 14). |
 | `vitest`, `@vitest/coverage-v8` | 5.1.2 | |
 | `vite` | 8.4.5 | `resolve.tsconfigPaths` trong `vitest.config.ts` cần Vite 8. |
 | `supertest`, `@types/supertest` | 7.3.2, 7.2.1 | |
@@ -261,7 +265,6 @@ Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng qu
 
 - `PrismaHealthIndicator.pingCheck()` chạy với client Prisma 7 dùng driver adapter.
 - Field `reason` của `RefreshTokenError` có những giá trị nào, để đổi sang ba `errorCode` refresh.
-- `StandardSchemaValidationPipe` giữ danh sách issue của Zod ở đâu trong exception, để dựng `fieldErrors`.
 - `@default(uuid(7))` chạy trên Prisma 7.10 với cột `@db.Uuid`.
 - `@nestjs/bullmq` tự đóng worker khi app context tắt.
 - Prisma Migrate không báo drift với bảng của `@nestjs/outbox` ở schema `nest_outbox`.
@@ -300,3 +303,9 @@ Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng qu
 | `.gitignore` viết tay: `.env`, `.env.*` (trừ `.env.example`), `node_modules/`, `dist/`, `src/generated/`. | `nest new --skip-git` không sinh `.gitignore`. | 2026-12-22 |
 | Gỡ `@nestjs/mau` và script `deploy`. | Repo không deploy lên Mau. Gói kéo theo 5 lỗ hổng `npm audit` (2 high); gỡ xong `npm audit` báo 0. Chủ repo duyệt. | 2026-12-24 |
 | PostgreSQL dev khóa `postgres:18`, cổng `127.0.0.1:5434`. User, mật khẩu, database là `nest_kit`, chỉ dùng khi dev. | Tài liệu Prisma ORM 7 hỗ trợ PostgreSQL tới 18; bản 19 đã GA ngày 2026-11-19 nhưng chưa có trong danh sách. Máy chủ repo có container khác ở 5432 và 5433. | 2026-12-24 |
+| `fieldErrors` dựng từ `exceptionFactory` của `StandardSchemaValidationPipe`, ném `ValidationFailedException`. | Đã kiểm `@nestjs/common` 12.7.6 (mục 13 cũ): exception mặc định là `BadRequestException` chỉ giữ mảng chuỗi `"path: message"`, không giữ issue. | 2026-12-24 |
+| `/health`, `/ready` giữ nguyên 503 và body của terminus, bằng filter đặt trên `HealthController`. | Probe nằm ngoài `/api/v1`. Filter toàn cục sẽ đổi 503 thành 500 `internal_error`, vì 503 chưa có trong contract. | 2026-12-24 |
+| `gracefulShutdownTimeoutMs` là 5000 khi production, 0 khi dev và test. | Terminus chỉ chờ khi nhận `SIGTERM`. `start:dev` trên macOS, Linux dừng bản cũ bằng `SIGTERM` (Windows dùng `taskkill`), nên chờ khi dev làm mỗi lần reload chậm 5 giây. | 2026-12-24 |
+| Logger là `AppLogger` kế thừa `ConsoleLogger`, ghi đè `getJsonLogObject()` để thêm `requestId`. JSON ở mọi môi trường. | `ConsoleLogger` không có option thêm field vào mọi dòng. Một định dạng log cho dev và production. | 2026-12-24 |
+| `HttpException` có status hoặc `errorCode` ngoài bảng contract trả 500 `internal_error` và được log. | Dòng "Mọi lỗi khác" của bảng mục 6. Thêm `errorCode` là đổi contract. | 2026-12-24 |
+| Chặn script `postinstall` của `@scarf/scarf`: `"allowScripts": { "@scarf/scarf": false }` trong `package.json`. | Gói đi theo `swagger-ui-dist` của `@nestjs/swagger`; script gửi thống kê lượt cài ra dịch vụ ngoài. npm 11 đã chặn mặc định, ghi `false` để rõ ý và hết cảnh báo khi cài. | 2026-12-24 |

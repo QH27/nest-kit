@@ -1,7 +1,9 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, UseFilters } from '@nestjs/common';
 import { HealthCheck, HealthCheckService } from '@nestjs/terminus';
+import { HealthCheckExceptionFilter } from './health-check.filter.js';
 
 @Controller()
+@UseFilters(HealthCheckExceptionFilter)
 export class HealthController {
   constructor(private readonly health: HealthCheckService) {}
 
