@@ -212,7 +212,7 @@ Cách làm:
 ## 11. Test
 
 - Unit test: `src/**/*.spec.ts` đặt cạnh file nguồn, Vitest, mock repository bằng `vi.fn()`.
-- E2e: `test/*.e2e-spec.ts`, Supertest trên `app.getHttpServer()`, app dựng từ `AppModule` và `configureApp(app)`. Database PostgreSQL thật tên `nest_kit_test`, URL lấy từ `TEST_DATABASE_URL` (thiếu thì test dừng với lỗi rõ ràng). Global setup chạy `prisma migrate deploy` một lần. Các file chạy tuần tự (`fileParallelism: false`), mỗi file xóa dữ liệu các bảng trong `beforeAll`.
+- E2e: `test/*.e2e-spec.ts`, Supertest trên `app.getHttpServer()`, app dựng từ `AppModule` và `configureApp(app)`. Database PostgreSQL thật tên `nest_kit_test`, URL lấy từ `TEST_DATABASE_URL` (thiếu thì test dừng với lỗi rõ ràng; tên database phải kết thúc bằng `_test`, vì e2e xóa dữ liệu). `vitest.config.e2e.ts` đặt `NODE_ENV=test`, `DATABASE_URL` bằng `TEST_DATABASE_URL` và một `JWT_SECRET` chỉ dùng cho test. Global setup chạy `prisma migrate deploy` một lần. Các file chạy tuần tự (`fileParallelism: false`), mỗi file xóa dữ liệu các bảng trong `beforeAll`.
 - Contract test của store (`authenticationStoreContract`, `lockStoreContract`, `idempotencyStoreContract`) chạy như e2e, trên database hoặc Redis thật.
 - Thời gian: inject clock hoặc độ trễ, không `sleep` trong test.
 

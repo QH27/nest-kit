@@ -41,7 +41,7 @@ Trạng thái: giai đoạn 1 đã duyệt, đang làm giai đoạn 2 (nền và
 - `npm run build`: biên dịch vào `dist/`.
 - `npm run lint`: oxlint có kiểm type, cho `src/` và `test/`.
 - `npm test`: unit test (`src/**/*.spec.ts`).
-- `npm run test:e2e`: e2e (`test/*.e2e-spec.ts`). Từ giai đoạn 2 cần PostgreSQL và `TEST_DATABASE_URL`.
+- `TEST_DATABASE_URL=postgresql://nest_kit:nest_kit@localhost:5434/nest_kit_test npm run test:e2e`: e2e (`test/*.e2e-spec.ts`). Thiếu `TEST_DATABASE_URL`, hoặc tên database không kết thúc bằng `_test`, thì dừng ngay.
 - `npx vitest run <file> -t "<tên test>"`: chạy một test (e2e thêm `--config ./vitest.config.e2e.ts`).
 - `npm run start:dev`: chạy API, chế độ watch, cổng `PORT` (mặc định 3000).
 - `npm run start:prod`: chạy bản đã build (`node dist/main`).
