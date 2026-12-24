@@ -47,7 +47,7 @@ Việc cần làm:
 
 ## Giai đoạn 2. Nền và auth
 
-**Trạng thái:** xong ngày 2026-12-24, chờ chủ repo duyệt. Khác kế hoạch: PostgreSQL dev ở cổng `5434`, vì máy có container khác ở 5432 và 5433 (việc 1); thêm migration thứ hai `refresh_token_family_expiry_index`, index cho việc dọn refresh token đã hết hạn (việc 5); `ThrottlerGuard` đặt trong `AppModule`, chạy trước guard đăng nhập (việc 5). Trong `docs/SCOPE.md`, Health check và Tắt an toàn chưa tick: phần Redis và `src/worker.ts` làm ở giai đoạn 4. Lý do ở bảng quyết định của `docs/ARCHITECTURE.md`.
+**Trạng thái:** xong ngày 2026-12-24, chủ repo duyệt ngày 2026-12-24. Khác kế hoạch: PostgreSQL dev ở cổng `5434`, vì máy có container khác ở 5432 và 5433 (việc 1); thêm migration thứ hai `refresh_token_family_expiry_index`, index cho việc dọn refresh token đã hết hạn (việc 5); `ThrottlerGuard` đặt trong `AppModule`, chạy trước guard đăng nhập (việc 5). Trong `docs/SCOPE.md`, Health check và Tắt an toàn chưa tick: phần Redis và `src/worker.ts` làm ở giai đoạn 4. Lý do ở bảng quyết định của `docs/ARCHITECTURE.md`.
 
 Việc cần làm:
 
