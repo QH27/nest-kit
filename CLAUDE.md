@@ -32,7 +32,7 @@ Bản cụ thể đã tra trên npm: `docs/ARCHITECTURE.md` mục 12. Không đ�
 
 Skill riêng ở `.claude/skills/`: `add-module`, `add-query`, `add-queue-job`, `debug-with-evidence`. 8 skill ngoài liệt kê trong `docs/SKILLS.md`.
 
-Trạng thái: giai đoạn 1 đã duyệt, đang làm giai đoạn 2 (nền và auth). Không tự sang giai đoạn kế tiếp khi chủ repo chưa duyệt.
+Trạng thái: giai đoạn 2 (nền và auth) xong, chờ chủ repo duyệt. Không tự sang giai đoạn kế tiếp khi chủ repo chưa duyệt.
 
 ## Lệnh
 
