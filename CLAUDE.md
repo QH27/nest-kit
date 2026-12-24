@@ -45,6 +45,7 @@ Trạng thái: giai đoạn 1 đã duyệt, đang làm giai đoạn 2 (nền và
 - `npx vitest run <file> -t "<tên test>"`: chạy một test (e2e thêm `--config ./vitest.config.e2e.ts`).
 - `npm run start:dev`: chạy API, chế độ watch, cổng `PORT` (mặc định 3000).
 - `npm run start:prod`: chạy bản đã build (`node dist/main`).
+- `docker compose up -d --wait`: chạy PostgreSQL 18 cho dev ở `127.0.0.1:5434`, có sẵn database `nest_kit` và `nest_kit_test`.
 - `npx -y skills@1.12.2 list`: liệt kê skill cài ngoài.
 
 Chưa kiểm chứng (gói chưa cài hoặc script chưa có):

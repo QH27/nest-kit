@@ -1,0 +1,33 @@
+# Chỉ dùng khi dev. PostgreSQL cho nest-kit: database `nest_kit` (dev) và `nest_kit_test` (e2e).
+# Bật: docker compose up -d --wait. Tắt: docker compose stop.
+# Khóa major 18: Prisma 7 hỗ trợ PostgreSQL tới 18.
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: nest_kit
+      POSTGRES_PASSWORD: nest_kit
+      POSTGRES_DB: nest_kit
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      # Từ bản 18, image đặt dữ liệu dưới /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+    configs:
+      - source: create-test-db
+        target: /docker-entrypoint-initdb.d/01-create-test-db.sql
+    healthcheck:
+      # Hỏi qua TCP: server tạm chạy lúc khởi tạo chỉ nghe unix socket, nên healthy nghĩa là script khởi tạo đã chạy xong.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U nest_kit -d nest_kit"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+configs:
+  create-test-db:
+    content: |
+      CREATE DATABASE nest_kit_test;
+
+volumes:
+  postgres-data:

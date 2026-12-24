@@ -33,7 +33,7 @@ Thêm so với cây trên, ghi trong bảng quyết định (mục 14):
 | `.env.example` | Danh sách biến môi trường, không có giá trị bí mật. Chủ repo chép thành `.env`. |
 | `package.json`, `package-lock.json`, `tsconfig.json`, `tsconfig.build.json`, `nest-cli.json`, `vitest.config.ts`, `vitest.config.e2e.ts`, `.oxlintrc.json`, `.prettierrc`, `.gitattributes`, `AGENTS.md`, `README.md` | Do `nest new` sinh ra ở giai đoạn 1. |
 | `.gitignore` | Viết tay ở giai đoạn 1: `nest new --skip-git` không sinh file này. |
-| `compose.yaml` | Chỉ cho dev: PostgreSQL (giai đoạn 2) và Redis (giai đoạn 4) chạy bằng Docker Desktop, image chính thức, khóa major. |
+| `compose.yaml` | Chỉ cho dev, chạy bằng Docker Desktop, image chính thức khóa major. PostgreSQL `postgres:18` ở `127.0.0.1:5434`, có database `nest_kit` và `nest_kit_test` (giai đoạn 2). Redis thêm ở giai đoạn 4. |
 
 ## 2. Trách nhiệm từng thư mục
 
@@ -299,3 +299,4 @@ Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng qu
 | Xóa `AppController`, `AppService` và hai test mẫu của scaffold. | Không có trong cây đích. `GET /health` là route đầu tiên. | 2026-12-22 |
 | `.gitignore` viết tay: `.env`, `.env.*` (trừ `.env.example`), `node_modules/`, `dist/`, `src/generated/`. | `nest new --skip-git` không sinh `.gitignore`. | 2026-12-22 |
 | Gỡ `@nestjs/mau` và script `deploy`. | Repo không deploy lên Mau. Gói kéo theo 5 lỗ hổng `npm audit` (2 high); gỡ xong `npm audit` báo 0. Chủ repo duyệt. | 2026-12-24 |
+| PostgreSQL dev khóa `postgres:18`, cổng `127.0.0.1:5434`. User, mật khẩu, database là `nest_kit`, chỉ dùng khi dev. | Tài liệu Prisma ORM 7 hỗ trợ PostgreSQL tới 18; bản 19 đã GA ngày 2026-11-19 nhưng chưa có trong danh sách. Máy chủ repo có container khác ở 5432 và 5433. | 2026-12-24 |
