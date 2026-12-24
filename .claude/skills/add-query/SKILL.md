@@ -23,12 +23,12 @@ File liên quan: `prisma/schema.prisma`, `prisma/migrations/`, `prisma7.config.t
 1. **Sửa schema, rồi tạo migration.** Không sửa database bằng tay, không dùng `prisma db push`.
    - Model theo `docs/ARCHITECTURE.md` mục 5: `id String @id @default(uuid(7)) @db.Uuid`, `@db.Timestamptz(3)`, `@@map` và `@map` snake_case.
    - Tạo và áp: `npx prisma migrate dev --name <việc-thay-đổi>`.
-   - Cần SQL mà schema không diễn tả được (partial unique index cho soft delete, index GIN `pg_trgm`, extension): `npx prisma migrate dev --name <tên> --create-only`, sửa file SQL vừa sinh trong `prisma/migrations/`, rồi chạy lại `npx prisma migrate dev`.
-   - Sau đó `npx prisma generate` nếu client chưa được sinh lại.
+   - Cần SQL mà schema không diễn tả được (index GIN `pg_trgm`, extension): `npx prisma migrate dev --name <tên> --create-only`, sửa file SQL vừa sinh trong `prisma/migrations/`, rồi chạy lại `npx prisma migrate dev`.
+   - Sau đó chạy `npx prisma generate`: `migrate dev` của Prisma 7 không tự sinh lại client.
    - Prisma báo cần reset database hoặc có lệnh làm mất dữ liệu (`migrate reset`, `--force-reset`, `--accept-data-loss`): dừng, nói rõ mất gì, chờ chủ repo đồng ý ngay trong phiên.
 2. **Index theo cột lọc và sắp xếp.**
    - Mỗi filter và mỗi sort mà endpoint cho phép có index phù hợp. Sort nhiều cột thì index ghép đúng thứ tự, có `id` ở cuối: `@@index([createdAt(sort: Desc), id(sort: Desc)])`.
-   - Bảng soft delete: index hoặc unique chỉ áp cho dòng chưa xóa thì viết partial index trong migration SQL.
+   - Bảng soft delete: index hoặc unique chỉ áp cho dòng chưa xóa thì thêm `where: { deletedAt: null }`, ví dụ `@@unique([sku], where: { deletedAt: null })`. Preview feature `partialIndexes` đã bật trong generator.
 3. **Phân trang cursor có cột phụ để thứ tự không trùng.**
    - `orderBy` là sort người dùng chọn, luôn thêm `{ id: <cùng chiều> }` ở cuối.
    - `cursor: { id }`, `skip: 1` khi có cursor, `take: limit + 1`. Có hàng thứ `limit + 1` thì còn trang sau; bỏ hàng đó, `nextCursor` là id hàng cuối, mã hóa bằng hàm trong `src/common/pagination.ts`. Hết thì `nextCursor: null`.

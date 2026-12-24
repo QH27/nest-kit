@@ -6,6 +6,8 @@ generator client {
   moduleFormat        = "esm"
   // Project chạy ESM với moduleResolution nodenext: import tương đối cần đuôi .js.
   importFileExtension = "js"
+  // Index và unique chỉ áp cho dòng chưa xóa mềm (where: { deletedAt: null }), viết ngay trong schema.
+  previewFeatures     = ["partialIndexes"]
 }
 
 datasource db {
@@ -28,8 +30,52 @@ model User {
   role         Role     @default(user)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  products     Product[]
 
   @@map("users")
+}
+
+// CRUD mẫu chuẩn (src/modules/products). Tiền là priceAmount (đơn vị nhỏ nhất) cộng priceCurrency.
+// Xóa mềm bằng deletedAt: unique và index chỉ áp cho dòng chưa xóa.
+model Product {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  name          String
+  sku           String
+  priceAmount   BigInt    @map("price_amount")
+  priceCurrency String    @map("price_currency") @db.Char(3)
+  ownerId       String    @map("owner_id") @db.Uuid
+  owner         User      @relation(fields: [ownerId], references: [id])
+  version       Int       @default(1)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  // Xóa mềm xong thì sku đó dùng lại được.
+  @@unique([sku], where: { deletedAt: null })
+  // Một index cho mỗi field sort, id ở cuối. Sort giảm dần thì PostgreSQL đọc ngược index.
+  @@index([createdAt(sort: Desc), id(sort: Desc)], where: { deletedAt: null })
+  @@index([name, id], where: { deletedAt: null })
+  @@index([priceAmount, id], where: { deletedAt: null })
+  // Filter ownerId với sort mặc định.
+  @@index([ownerId, createdAt(sort: Desc), id(sort: Desc)], where: { deletedAt: null })
+  // Filter currency, có hoặc không có khoảng giá.
+  @@index([priceCurrency, priceAmount, id], where: { deletedAt: null })
+  @@map("products")
+}
+
+// Lịch sử thay đổi, ghi trong cùng transaction với thay đổi. action và entityType là chuỗi để mọi module dùng chung bảng.
+// Không có khóa ngoại: entityId trỏ tới nhiều bảng, và lịch sử phải giữ nguyên dù bản ghi gốc mất.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  actorId    String   @map("actor_id") @db.Uuid
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id") @db.Uuid
+  changes    Json
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@map("audit_logs")
 }
 
 // Store refresh token của @nestjs/authentication (RefreshTokenStore). Mọi thời điểm lấy từ đồng hồ của TokenService.

@@ -46,15 +46,16 @@ Trạng thái: giai đoạn 2 đã duyệt, đang làm giai đoạn 3 (CRUD mẫ
 - `npm run start:dev`: chạy API, chế độ watch, cổng `PORT` (mặc định 3000).
 - `npm run start:prod`: chạy bản đã build (`node dist/main`).
 - `docker compose up -d --wait`: chạy PostgreSQL 18 cho dev ở `127.0.0.1:5434`, có sẵn database `nest_kit` và `nest_kit_test`.
-- `npx prisma generate`: sinh lại client vào `src/generated/prisma`. `npm install` tự chạy lệnh này (`postinstall`); không cần `DATABASE_URL`.
+- `npx prisma generate`: sinh lại client vào `src/generated/prisma`. `npm install` tự chạy lệnh này (`postinstall`); không cần `DATABASE_URL`. `migrate dev` của Prisma 7 không tự chạy nó: đổi schema xong thì chạy lại.
 - `DATABASE_URL=postgresql://nest_kit:nest_kit@localhost:5434/nest_kit npx prisma migrate dev --name <tên>`: tạo và áp migration ở máy dev. Agent truyền `DATABASE_URL` trong lệnh, không đọc `.env`.
+- `DATABASE_URL=... npx prisma migrate dev --name <tên> --create-only`: tạo migration mà chưa áp, để đọc hoặc sửa SQL; chạy lại `migrate dev` (không cần `--name`) để áp. Schema không đổi thì lệnh này vẫn tạo một migration rỗng: xóa nó đi.
+- `DATABASE_URL=... npx prisma migrate status`: liệt kê migration chưa áp. Xong việc phải báo `Database schema is up to date!`.
 - `npx prisma migrate deploy`: áp migration đã có. E2e tự chạy lệnh này trên database test (`test/global-setup.ts`).
 - `npx -y skills@1.12.2 list`: liệt kê skill cài ngoài.
 
 Chưa kiểm chứng (script chưa có hoặc chưa dùng tới):
 
 - `npm run start:worker`: chạy worker (script tạo ở giai đoạn 4).
-- `npx prisma migrate dev --name <tên> --create-only`: tạo migration để sửa SQL trước khi áp.
 - `npx prisma db seed`: chạy `prisma/seed.ts`.
 
 Chưa `npm install` thì không chạy `npx prisma ...`: npx sẽ tải bản `latest` là Prisma 8. Lệnh Prisma làm mất dữ liệu (`migrate reset`, `db push --force-reset`, `db push --accept-data-loss`) phải hỏi chủ repo ngay trước khi chạy.
