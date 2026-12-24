@@ -2,10 +2,12 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TerminusModule } from '@nestjs/terminus';
 import type { Env } from '../../config/env.schema.js';
+import { PrismaModule } from '../prisma/prisma.module.js';
 import { HealthController } from './health.controller.js';
 
 @Module({
   imports: [
+    PrismaModule,
     TerminusModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService<Env, true>) => ({

@@ -32,6 +32,17 @@ describe('Health (e2e)', () => {
 
     expect(res.body).toEqual({ status: 'ok', info: {}, error: {}, details: {} });
   });
+
+  it('GET /ready trả 200 khi database trả lời', async () => {
+    const res = await request(app.getHttpServer()).get('/ready').expect(200);
+
+    expect(res.body).toMatchObject({
+      status: 'ok',
+      info: { database: { status: 'up' } },
+      error: {},
+      details: { database: { status: 'up' } },
+    });
+  });
 });
 
 describe('Health khi terminus báo 503 (e2e)', () => {

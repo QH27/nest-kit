@@ -46,18 +46,18 @@ Trạng thái: giai đoạn 1 đã duyệt, đang làm giai đoạn 2 (nền và
 - `npm run start:dev`: chạy API, chế độ watch, cổng `PORT` (mặc định 3000).
 - `npm run start:prod`: chạy bản đã build (`node dist/main`).
 - `docker compose up -d --wait`: chạy PostgreSQL 18 cho dev ở `127.0.0.1:5434`, có sẵn database `nest_kit` và `nest_kit_test`.
+- `npx prisma generate`: sinh lại client vào `src/generated/prisma`. `npm install` tự chạy lệnh này (`postinstall`); không cần `DATABASE_URL`.
+- `DATABASE_URL=postgresql://nest_kit:nest_kit@localhost:5434/nest_kit npx prisma migrate dev --name <tên>`: tạo và áp migration ở máy dev. Agent truyền `DATABASE_URL` trong lệnh, không đọc `.env`.
+- `npx prisma migrate deploy`: áp migration đã có. E2e tự chạy lệnh này trên database test (`test/global-setup.ts`).
 - `npx -y skills@1.12.2 list`: liệt kê skill cài ngoài.
 
-Chưa kiểm chứng (gói chưa cài hoặc script chưa có):
+Chưa kiểm chứng (script chưa có hoặc chưa dùng tới):
 
 - `npm run start:worker`: chạy worker (script tạo ở giai đoạn 4).
-- `npx prisma migrate dev --name <tên>`: tạo và áp migration ở máy dev.
 - `npx prisma migrate dev --name <tên> --create-only`: tạo migration để sửa SQL trước khi áp.
-- `npx prisma generate`: sinh lại client vào `src/generated/prisma`.
 - `npx prisma db seed`: chạy `prisma/seed.ts`.
-- `npx prisma migrate deploy`: áp migration đã có (test, production).
 
-Chưa cài `prisma` vào project thì không chạy `npx prisma ...`: npx sẽ tải bản `latest` là Prisma 8. Lệnh Prisma làm mất dữ liệu (`migrate reset`, `db push --force-reset`, `db push --accept-data-loss`) phải hỏi chủ repo ngay trước khi chạy.
+Chưa `npm install` thì không chạy `npx prisma ...`: npx sẽ tải bản `latest` là Prisma 8. Lệnh Prisma làm mất dữ liệu (`migrate reset`, `db push --force-reset`, `db push --accept-data-loss`) phải hỏi chủ repo ngay trước khi chạy.
 
 Chạy server ở nền thì ghi PID và dừng theo PID. Không dừng tiến trình theo tên. Trên Windows, `npm` chạy `node` ở tiến trình con: dừng cả cây bằng `taskkill /PID <pid> /T /F`.
 

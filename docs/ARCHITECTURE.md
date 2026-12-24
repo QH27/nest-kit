@@ -240,7 +240,7 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 
 ### Đã cài
 
-`npm ls --depth=0` ngày 2026-12-22, sau `nest new` và `npm install @nestjs/terminus`. Ngày 2026-12-24 gỡ `@nestjs/mau`; cài `@nestjs/config`, `zod`, `@nestjs/swagger`.
+`npm ls --depth=0` ngày 2026-12-22, sau `nest new` và `npm install @nestjs/terminus`. Ngày 2026-12-24 gỡ `@nestjs/mau`; cài `@nestjs/config`, `zod`, `@nestjs/swagger`, Prisma 7 theo lệnh ở ROADMAP giai đoạn 2, và ba gói auth.
 
 | Gói | Bản | Ghi chú |
 |---|---|---|
@@ -250,6 +250,10 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 | `@nestjs/config` | 12.1.2 | |
 | `zod` | 4.6.7 | |
 | `@nestjs/swagger` | 12.2.0 | Kéo theo `swagger-ui-dist` 5.36.0 và `@scarf/scarf` 1.4.0; script `postinstall` của `@scarf/scarf` bị chặn (mục 14). |
+| `prisma`, `@prisma/client`, `@prisma/adapter-pg` | 7.10.1 | npm 11 chặn mặc định install script của `prisma` và `@prisma/engines`; Prisma CLI tự tải schema engine lúc chạy lần đầu. `npm audit` báo 4 lỗi high từ CLI: `effect` 3.20.0 (ReDoS, qua `@prisma/config`) và `mysql2` 3.24.4 (SQL injection khi MySQL bật `NO_BACKSLASH_ESCAPES`). Bản sửa npm đưa ra là `prisma@8.0.1`: chờ chủ repo quyết. |
+| `pg`, `@types/pg` | 8.23.1 | |
+| `dotenv`, `tsx` | 18.0.10, 4.23.16 | `esbuild` của `tsx` chạy được dù npm chặn script `postinstall` của nó. |
+| `@nestjs/authentication`, `@nestjs/authorization`, `@nestjs/throttler` | 1.1.0, 1.0.0, 6.8.0 | |
 | `vitest`, `@vitest/coverage-v8` | 5.1.2 | |
 | `vite` | 8.4.5 | `resolve.tsconfigPaths` trong `vitest.config.ts` cần Vite 8. |
 | `supertest`, `@types/supertest` | 7.3.2, 7.2.1 | |
@@ -263,7 +267,6 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 
 Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng quyết định:
 
-- `PrismaHealthIndicator.pingCheck()` chạy với client Prisma 7 dùng driver adapter.
 - Field `reason` của `RefreshTokenError` có những giá trị nào, để đổi sang ba `errorCode` refresh.
 - `@default(uuid(7))` chạy trên Prisma 7.10 với cột `@db.Uuid`.
 - `@nestjs/bullmq` tự đóng worker khi app context tắt.
@@ -308,4 +311,11 @@ Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng qu
 | `gracefulShutdownTimeoutMs` là 5000 khi production, 0 khi dev và test. | Terminus chỉ chờ khi nhận `SIGTERM`. `start:dev` trên macOS, Linux dừng bản cũ bằng `SIGTERM` (Windows dùng `taskkill`), nên chờ khi dev làm mỗi lần reload chậm 5 giây. | 2026-12-24 |
 | Logger là `AppLogger` kế thừa `ConsoleLogger`, ghi đè `getJsonLogObject()` để thêm `requestId`. JSON ở mọi môi trường. | `ConsoleLogger` không có option thêm field vào mọi dòng. Một định dạng log cho dev và production. | 2026-12-24 |
 | `HttpException` có status hoặc `errorCode` ngoài bảng contract trả 500 `internal_error` và được log. | Dòng "Mọi lỗi khác" của bảng mục 6. Thêm `errorCode` là đổi contract. | 2026-12-24 |
+| `PrismaHealthIndicator` của terminus dùng được cho `/ready`. | Đã kiểm với Prisma 7.10.1 và `PrismaPg` (mục 13 cũ): `$runCommandRaw` báo lỗi của client SQL, indicator chuyển sang `SELECT 1`; `/ready` trả `database: up`. | 2026-12-24 |
+| `prisma7.config.ts` đọc `process.env.DATABASE_URL`, không dùng `env()` của `prisma/config`. | `env()` ném lỗi khi thiếu biến, kể cả với `prisma generate` (tài liệu config của Prisma 7). Lệnh migrate thiếu URL vẫn báo lỗi. | 2026-12-24 |
+| Script `postinstall: prisma generate`. | Client sinh ra không commit; bản clone mới cần client trước khi build và test. Tài liệu Prisma 7 gợi ý chạy ở `postinstall` hoặc trước build. | 2026-12-24 |
+| Generator `prisma-client` với `moduleFormat = "esm"`, `importFileExtension = "js"`. | Project ESM, `moduleResolution: nodenext`: import tương đối cần đuôi `.js`. | 2026-12-24 |
+| `refresh_tokens.id`, `family_id`, `user_id` là text, không có khóa ngoại tới `users`. Họ token đã thu hồi nằm ở bảng `revoked_refresh_token_families`. | `id` là SHA-256 của token. `authenticationStoreContract()` dùng `userId` dạng `user-<uuid>` không có user thật. Thu hồi phải phủ cả token lưu sau đó, nên không đánh dấu trên từng dòng token. | 2026-12-24 |
+| E2e: `test/global-setup.ts` chạy `prisma migrate deploy`; `vitest.config.e2e.ts` đặt `process.env.DATABASE_URL` bằng `TEST_DATABASE_URL`. | Lệnh con của Vitest dùng database test; `dotenv` không ghi đè biến đã có, nên `DATABASE_URL` của `.env` không được dùng. | 2026-12-24 |
+| Không duyệt install script của `prisma`, `@prisma/engines`, `esbuild`. | npm 11 chặn mặc định; CLI vẫn chạy (schema engine tải lúc chạy lần đầu, `esbuild` có binary qua optional dependency). | 2026-12-24 |
 | Chặn script `postinstall` của `@scarf/scarf`: `"allowScripts": { "@scarf/scarf": false }` trong `package.json`. | Gói đi theo `swagger-ui-dist` của `@nestjs/swagger`; script gửi thống kê lượt cài ra dịch vụ ngoài. npm 11 đã chặn mặc định, ghi `false` để rõ ý và hết cảnh báo khi cài. | 2026-12-24 |

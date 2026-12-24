@@ -11,6 +11,9 @@ const testDatabaseName = new URL(testDatabaseUrl).pathname.slice(1);
 if (!testDatabaseName.endsWith('_test')) {
   throw new Error(`TEST_DATABASE_URL phải trỏ tới database tên kết thúc bằng _test, đang là "${testDatabaseName}".`);
 }
+// Lệnh con của tiến trình chính (prisma migrate deploy trong test/global-setup.ts) cũng dùng database test.
+// dotenv trong prisma7.config.ts không ghi đè biến đã có, nên DATABASE_URL của .env không được dùng.
+process.env.DATABASE_URL = testDatabaseUrl;
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -18,6 +21,7 @@ export default defineConfig({
     globals: true,
     root: './',
     include: ['**/*.e2e-spec.ts'],
+    globalSetup: ['./test/global-setup.ts'],
     // Mọi file dùng chung một database nên chạy tuần tự.
     fileParallelism: false,
     env: {

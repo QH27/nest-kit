@@ -1,0 +1,57 @@
+// Quy ước: docs/ARCHITECTURE.md mục 5. URL database nằm trong prisma7.config.ts.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  // Project chạy ESM với moduleResolution nodenext: import tương đối cần đuôi .js.
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  user
+  admin
+
+  @@map("role")
+}
+
+model User {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  // Lưu chữ thường: schema Zod ở ranh giới đổi email sang chữ thường trước khi ghi.
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  role         Role     @default(user)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("users")
+}
+
+// Store refresh token của @nestjs/authentication (RefreshTokenStore). Mọi thời điểm lấy từ đồng hồ của TokenService.
+// id, familyId, userId là text, không có khóa ngoại tới users: authenticationStoreContract() dùng userId
+// dạng "user-<uuid>" không có user thật, và id là SHA-256 của token.
+model RefreshToken {
+  id              String    @id
+  familyId        String    @map("family_id")
+  userId          String    @map("user_id")
+  createdAt       DateTime  @map("created_at") @db.Timestamptz(3)
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  familyExpiresAt DateTime  @map("family_expires_at") @db.Timestamptz(3)
+  usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
+  claims          Json?
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// Họ token đã thu hồi. Bảng riêng để token của họ đó lưu sau lúc thu hồi vẫn bị từ chối.
+model RevokedRefreshTokenFamily {
+  familyId String @id @map("family_id")
+
+  @@map("revoked_refresh_token_families")
+}
