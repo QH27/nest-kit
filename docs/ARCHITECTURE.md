@@ -44,7 +44,7 @@ Thêm so với cây trên, ghi trong bảng quyết định (mục 14):
 | `src/worker.ts` | `NestFactory.createApplicationContext(WorkerModule)`, `enableShutdownHooks()`. Không mở cổng HTTP. | Controller. |
 | `src/app.module.ts` | Import config, infra, module tính năng, filter và guard toàn cục. Không khai báo processor. | Provider của tính năng. |
 | `src/config/` | `env.schema.ts`: schema Zod cho `process.env`, truyền vào `ConfigModule.forRoot({ validationSchema })`. Kiểu `Env` suy ra từ schema. | Đọc `process.env` ở nơi khác. |
-| `src/common/` | `src/common/http-exception.filter.ts`, `src/common/request-id.middleware.ts`, `src/common/request-context.ts` (AsyncLocalStorage giữ request ID), `src/common/logger.ts`, `src/common/pagination.ts`, `src/common/sort.ts`, `src/common/swagger.ts`, `src/common/validation.ts` (`ValidationFailedException`, pipe cho `APP_PIPE`), `src/common/configure-app.ts` (middleware request ID, prefix, Swagger: dùng chung cho `main.ts` và e2e), kiểu dùng chung. | Import từ `modules/`. |
+| `src/common/` | `src/common/http-exception.filter.ts`, `src/common/request-id.middleware.ts`, `src/common/request-context.ts` (AsyncLocalStorage giữ request ID), `src/common/logger.ts`, `src/common/pagination.ts`, `src/common/sort.ts`, `src/common/swagger.ts` (`setupSwagger`, decorator `ApiErrorResponse`), `src/common/throttler.ts` (option của `ThrottlerModule`: throttler `default` và `account`), `src/common/validation.ts` (`ValidationFailedException`, pipe cho `APP_PIPE`), `src/common/configure-app.ts` (middleware request ID, prefix, Swagger: dùng chung cho `main.ts` và e2e), kiểu dùng chung. | Import từ `modules/`. |
 | `src/infra/prisma/` | `src/infra/prisma/prisma.service.ts` (`PrismaService` kế thừa `PrismaClient`, adapter `PrismaPg`, `$connect` lúc init, `$disconnect` lúc tắt), `src/infra/prisma/prisma.module.ts`. | Truy vấn của tính năng. |
 | `src/infra/redis/` | Client ioredis, store cache (`@keyv/redis`), storage cho throttler, `LockStore` Redis cho `@nestjs/locks`. | Logic nghiệp vụ. |
 | `src/infra/queue/` | `BullModule.forRootAsync`, tùy chọn giữ job (`removeOnComplete`, `removeOnFail`), hàm xem và thử lại job lỗi. | Processor (nằm trong module). |
@@ -124,16 +124,16 @@ Tổng quát cho module `<tên>`: `src/modules/<tên>/<tên>.module.ts`, `src/mo
 
 ### Đổi lỗi sang contract
 
-`src/common/http-exception.filter.ts` là filter toàn cục duy nhất (`APP_FILTER`). Nó giữ header mà nơi ném lỗi đã đặt (`WWW-Authenticate`, `Retry-After`). Status chỉ có một `errorCode` thì filter tự đặt. 401 có nhiều `errorCode`, nên nơi ném lỗi phải đặt `errorCode` trong body của exception, ví dụ `new UnauthorizedException({ errorCode: 'invalid_credentials', message })`. Riêng `/health` và `/ready` dùng filter của controller, giữ nguyên 503 của terminus.
+`src/common/http-exception.filter.ts` là filter toàn cục duy nhất (`APP_FILTER`). Nó giữ header mà nơi ném lỗi đã đặt (`WWW-Authenticate`, `Retry-After`). Status chỉ có một `errorCode` thì filter tự đặt. 401 có nhiều `errorCode`, nên nơi ném lỗi phải đặt `errorCode`, ví dụ `new UnauthorizedException('Sai email hoặc mật khẩu', { errorCode: 'invalid_credentials' })` (option `errorCode` của Nest 12 đưa nó vào body của exception). Riêng `/health` và `/ready` dùng filter của controller, giữ nguyên 503 của terminus.
 
 | Nguồn lỗi | Status | `errorCode` |
 |---|---|---|
 | Lỗi validate của `StandardSchemaValidationPipe` | 400 | `validation_failed`, kèm `fieldErrors` lấy từ danh sách issue |
 | Body JSON không parse được | 400 | `validation_failed`, không có `fieldErrors` |
 | Guard của `@nestjs/authentication`, không có credentials (gói đã gửi `errorCode: missing_credentials`) | 401 | `missing_credentials` |
-| `JwtError` (token sai chữ ký, hết hạn) | 401 | `invalid_token` |
+| Access token không dùng được: hỏng, sai chữ ký, hết hạn, user đã bị xóa. `JwtBearerProvider` đổi `JwtError` thành `AuthenticationError` không có code; `JwtAuth` ném lại với `code: 'invalid_token'` | 401 | `invalid_token` |
 | Sai email hoặc mật khẩu (`CredentialsService.verify()` trả `null`) | 401 | `invalid_credentials` |
-| `RefreshTokenError`, theo field `reason`: không tồn tại hoặc đã thu hồi / hết hạn / dùng lại | 401 | `refresh_token_invalid` / `refresh_token_expired` / `refresh_token_reused` |
+| `RefreshTokenError`, theo field `reason`: không tồn tại hoặc đã thu hồi / hết hạn / dùng lại. Interceptor của gói đổi nó thành 401 không có `errorCode`, giữ lỗi gốc ở `cause`; filter đọc `cause.reason` | 401 | `refresh_token_invalid` / `refresh_token_expired` / `refresh_token_reused` |
 | `AuthorizationError`, `ForbiddenException` | 403 | `forbidden` |
 | `NotFoundException` | 404 | `not_found` |
 | `ConflictException` | 409 | `conflict` |
@@ -145,16 +145,20 @@ Gặp lỗi có status ngoài bảng contract (ví dụ 413 body quá lớn, 422
 ## 7. Đăng nhập và phân quyền
 
 - Chỉ bearer token, không dùng session cookie. `AuthenticationModule.forRoot({ accessToken: { key: JWT_SECRET, ttl: '15m' } })`. `JWT_SECRET` tối thiểu 32 byte, schema env kiểm độ dài. Lifetime của gói tính bằng mili giây hoặc chuỗi (`'15m'`), khác `@nestjs/jwt` tính bằng giây.
-- `JwtAuth extends JwtBearerProvider<User>`: `validate()` nạp user từ database ở mọi request. Vai trò đọc từ bản ghi user, không đọc từ claim.
+- `JwtAuth extends JwtBearerProvider<User>` (`src/modules/auth/jwt-auth.ts`), tự đăng ký bằng `AuthenticationRegistry.registerProvider()`: `validate()` nạp user từ database ở mọi request. Vai trò đọc từ bản ghi user, không đọc từ claim. Token không dùng được thì ném lại lỗi của gói với `code: 'invalid_token'` (mục 6).
 - `CredentialsService.verify()` luôn gọi `PasswordHasher.verify(password, found?.passwordHash)` rồi mới quyết định, để email không tồn tại và sai mật khẩu tốn thời gian như nhau.
 - `POST /auth/register`: hash rồi tạo user; trùng email (`P2002`) là 409 `conflict`; tạo xong thì `TokenService.issue()`, trả 201 cùng body với login.
 - `POST /auth/login`, `POST /auth/refresh`: `@HttpCode(200)`. `TokenService.issue()` trả `{ accessToken, refreshToken, expiresIn }`, `expiresIn` tính bằng giây.
-- `POST /auth/logout`: `TokenService.revoke(refreshToken)`, thu hồi cả họ token của phiên đó, 204. `POST /auth/logout-all` (cần access token): `TokenService.revokeAll(userId)`, 204. Access token đã phát vẫn sống tới khi hết 15 phút.
-- Store: `PrismaAuthenticationStore` ở `src/modules/auth/prisma-authentication.store.ts`, gọi `AuthenticationStorage.registerSource({ refreshTokens: this })` trong constructor. Các hàm: `getRefreshToken`, `saveRefreshToken`, `markRefreshTokenUsed` (một câu `UPDATE ... WHERE used_at IS NULL`, đếm số dòng), `revokeRefreshTokenFamily`, `isRefreshTokenFamilyRevoked`, `revokeUserRefreshTokens`. Chạy `authenticationStoreContract()` từ `@nestjs/authentication/testing` (có `concurrent: true`) trên PostgreSQL thật. OTP và Google cần thêm store `mfa`, `magicLinkCodes`, `sessions`, `oidcStates`, `handoffs`: thêm khi làm tới.
-- Thứ tự import trong `AppModule`: `AuthenticationModule` trước `AuthorizationModule`. Throttler nằm trong module import sau `AuthenticationModule` để đếm theo user.
+- `POST /auth/logout` (`@Public()`, refresh token trong body xác định phiên): `TokenService.revoke(refreshToken)`, thu hồi cả họ token của phiên đó, 204. `POST /auth/logout-all` (cần access token): `TokenService.revokeAll(userId)`, 204. Access token đã phát vẫn sống tới khi hết 15 phút.
+- Store: `PrismaAuthenticationStore` ở `src/modules/auth/prisma-authentication.store.ts`, gọi `AuthenticationStorage.registerSource({ refreshTokens: this })` trong constructor. Các hàm: `getRefreshToken`, `saveRefreshToken`, `markRefreshTokenUsed` (một câu `UPDATE ... WHERE used_at IS NULL`, đếm số dòng), `revokeRefreshTokenFamily`, `isRefreshTokenFamilyRevoked`, `revokeUserRefreshTokens`. `saveRefreshToken` xóa trước token có `family_expires_at` đã qua cùng dấu thu hồi của họ đó. Chạy `authenticationStoreContract()` từ `@nestjs/authentication/testing` (có `concurrent: true`) trên PostgreSQL thật. OTP và Google cần thêm store `mfa`, `magicLinkCodes`, `sessions`, `oidcStates`, `handoffs`: thêm khi làm tới.
+- Thứ tự import trong `AppModule`: `AuthenticationModule` trước `AuthorizationModule`. `ThrottlerGuard` đăng ký bằng `APP_GUARD` trong chính `AppModule`, nên chạy trước guard đăng nhập: token đoán bừa cũng bị đếm. Muốn giới hạn theo user thì thêm guard throttler trong module import sau `AuthenticationModule`.
 - `@nestjs/authorization` chặn mọi route không khai báo: mỗi route có `@Can(Policy, 'ability')`, `@Can.Anyone()` hoặc `@Public()`. Kiểm theo vai trò bằng `@Can()` trên route. Kiểm theo chủ sở hữu trong service: nạp bản ghi rồi `authorize(ProductPolicy, 'update', user, product)`. Danh sách thì lọc trong truy vấn.
-- Rate limit đăng nhập theo tài liệu auth: throttler `default` theo IP và `account` theo email cộng IP.
-- Test: `.overrideProvider(PasswordHasher).useValue(new PasswordHasher({ logN: 10 }))`. Giữ một e2e đăng nhập qua route thật.
+- Rate limit đăng nhập theo tài liệu auth (mục "Rate-limit sign-in"), option ở `src/common/throttler.ts`, đếm trong bộ nhớ tới giai đoạn 4:
+  - `default`: theo IP, mọi route, 100 lần mỗi phút. `login` hạ xuống 30 lần mỗi 15 phút. `register` 10 lần mỗi giờ.
+  - `account`: theo email cộng IP, 5 lần mỗi 15 phút, chỉ khi body có email. `register` bỏ throttler này.
+  - Throttler `account` gửi header `Retry-After-account`; filter đặt thêm `Retry-After` (mục 6).
+  - Đứng sau proxy mà không bật `trust proxy` thì mọi client chung IP của proxy.
+- Test: `.overrideProvider(PasswordHasher).useValue(new PasswordHasher({ logN: 10 }))`. Giữ một e2e đăng nhập qua route thật. E2e tạo user bằng `UsersRepository` (trừ ca của `register`), mỗi test một email, để không chạm giới hạn của throttler.
 
 ## 8. Gói chính hãng của Nest
 
@@ -213,7 +217,7 @@ Cách làm:
 ## 11. Test
 
 - Unit test: `src/**/*.spec.ts` đặt cạnh file nguồn, Vitest, mock repository bằng `vi.fn()`.
-- E2e: `test/*.e2e-spec.ts`, Supertest trên `app.getHttpServer()`, app dựng từ `AppModule` và `configureApp(app)`. Database PostgreSQL thật tên `nest_kit_test`, URL lấy từ `TEST_DATABASE_URL` (thiếu thì test dừng với lỗi rõ ràng; tên database phải kết thúc bằng `_test`, vì e2e xóa dữ liệu). `vitest.config.e2e.ts` đặt `NODE_ENV=test`, `DATABASE_URL` bằng `TEST_DATABASE_URL` và một `JWT_SECRET` chỉ dùng cho test. Global setup chạy `prisma migrate deploy` một lần. Các file chạy tuần tự (`fileParallelism: false`), mỗi file xóa dữ liệu các bảng trong `beforeAll`.
+- E2e: `test/*.e2e-spec.ts`, Supertest trên `app.getHttpServer()`, app dựng từ `AppModule` và `configureApp(app)`. Database PostgreSQL thật tên `nest_kit_test`, URL lấy từ `TEST_DATABASE_URL` (thiếu thì test dừng với lỗi rõ ràng; tên database phải kết thúc bằng `_test`, vì e2e xóa dữ liệu). `vitest.config.e2e.ts` đặt `NODE_ENV=test`, `DATABASE_URL` bằng `TEST_DATABASE_URL` và một `JWT_SECRET` chỉ dùng cho test. Global setup chạy `prisma migrate deploy` một lần. Các file chạy tuần tự (`fileParallelism: false`), mỗi file dùng database thì xóa dữ liệu các bảng trong `beforeAll` bằng `truncateAllTables()` (`test/database.ts`).
 - Contract test của store (`authenticationStoreContract`, `lockStoreContract`, `idempotencyStoreContract`) chạy như e2e, trên database hoặc Redis thật.
 - Thời gian: inject clock hoặc độ trễ, không `sleep` trong test.
 
@@ -267,8 +271,6 @@ Tra bằng `npm view <gói> dist-tags` ngày 2026-12-22. Cài theo major của s
 
 Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng quyết định:
 
-- Field `reason` của `RefreshTokenError` có những giá trị nào, để đổi sang ba `errorCode` refresh.
-- `@default(uuid(7))` chạy trên Prisma 7.10 với cột `@db.Uuid`.
 - `@nestjs/bullmq` tự đóng worker khi app context tắt.
 - Prisma Migrate không báo drift với bảng của `@nestjs/outbox` ở schema `nest_outbox`.
 - `@nest-lab/throttler-storage-redis` cài được với Nest 12: bản 1.2.0 khai peer tới `^11`. Trước khi cài, tra bản mới; chưa có bản khai Nest 12 thì hỏi chủ repo.
@@ -318,4 +320,13 @@ Kiểm ở giai đoạn đầu tiên dùng tới, ghi kết quả vào bảng qu
 | `refresh_tokens.id`, `family_id`, `user_id` là text, không có khóa ngoại tới `users`. Họ token đã thu hồi nằm ở bảng `revoked_refresh_token_families`. | `id` là SHA-256 của token. `authenticationStoreContract()` dùng `userId` dạng `user-<uuid>` không có user thật. Thu hồi phải phủ cả token lưu sau đó, nên không đánh dấu trên từng dòng token. | 2026-12-24 |
 | E2e: `test/global-setup.ts` chạy `prisma migrate deploy`; `vitest.config.e2e.ts` đặt `process.env.DATABASE_URL` bằng `TEST_DATABASE_URL`. | Lệnh con của Vitest dùng database test; `dotenv` không ghi đè biến đã có, nên `DATABASE_URL` của `.env` không được dùng. | 2026-12-24 |
 | Không duyệt install script của `prisma`, `@prisma/engines`, `esbuild`. | npm 11 chặn mặc định; CLI vẫn chạy (schema engine tải lúc chạy lần đầu, `esbuild` có binary qua optional dependency). | 2026-12-24 |
+| `RefreshTokenError.reason` là `invalid`, `expired` hoặc `reused`; filter đặt `refresh_token_<reason>`. Họ token đã thu hồi trả `invalid`. | Đã kiểm `@nestjs/authentication` 1.1.0 (mục 13 cũ): kiểu `RefreshTokenFailure`; interceptor của gói đổi lỗi thành 401 không có `errorCode`, giữ lỗi gốc ở `cause`. E2e phủ cả ba ca. | 2026-12-24 |
+| `@default(uuid(7))` với cột `@db.Uuid` chạy trên Prisma 7.10.1. | E2e `register` kiểm `id` là UUIDv7 (mục 13 cũ). | 2026-12-24 |
+| `JwtAuth.authenticate()` ném lại lỗi của `JwtBearerProvider` với `code: 'invalid_token'`. | Bản 1.1.0 đổi `JwtError` thành `AuthenticationError` không có code, chỉ ghi `error="invalid_token"` trong `WWW-Authenticate`. Contract cần `errorCode`. | 2026-12-24 |
+| `ThrottlerGuard` ở `AppModule`, chạy trước guard đăng nhập; throttler `default` theo IP và `account` theo email cộng IP. | Theo mục "Rate-limit sign-in" của tài liệu auth. Hai throttler không cần user, và token đoán bừa cũng bị đếm. Thay cho ghi chú cũ ở mục 7 (đặt throttler sau `AuthenticationModule` để đếm theo user). | 2026-12-24 |
+| `saveRefreshToken()` xóa token có `family_expires_at` đã qua cùng dấu thu hồi của họ đó. Index `refresh_tokens(family_expires_at)`, migration `refresh_token_family_expiry_index`. | Interface `RefreshTokenStore` gợi ý chỗ này để bảng không lớn mãi. Token lưu sau của họ đó cũng đã quá hạn, nên dấu thu hồi không còn cần. Thời điểm lấy từ `record.createdAt`, đồng hồ của `TokenService`. | 2026-12-24 |
+| Cột `claims` ghi và đọc qua `z.record(z.string(), z.json())`. | `Record<string, unknown>` của gói không gán được cho kiểu `Json` của Prisma; parse ở ranh giới thay cho ép kiểu. | 2026-12-24 |
+| Mật khẩu 8 tới 128 ký tự, chỉ kiểm lúc đăng ký. Email đổi sang chữ thường bằng `z.email().toLowerCase()`; có khoảng trắng hai đầu là 400. | Tài liệu auth: luật mật khẩu kiểm lúc đăng ký để mật khẩu đặt theo luật cũ vẫn đăng nhập được. `PasswordHasher` tự từ chối mật khẩu rỗng và dài quá 4 KiB. | 2026-12-24 |
+| Refresh token theo mặc định của gói: một token sống 30 ngày, một họ tối đa 90 ngày. | Chưa có yêu cầu khác. Đổi bằng option `refreshToken` của `AuthenticationModule`. | 2026-12-24 |
+| Swagger: body lấy từ schema Zod của `@Body({ schema })`, response bằng option `standardSchema`; lỗi khai báo bằng `ApiErrorResponse(status, ...errorCodes)` trong `src/common/swagger.ts`. | `@nestjs/swagger` 12.2 đọc schema của tham số, đổi schema Zod sang OpenAPI 3.0. Mỗi route liệt kê `errorCode` nó trả, cùng một body lỗi. | 2026-12-24 |
 | Chặn script `postinstall` của `@scarf/scarf`: `"allowScripts": { "@scarf/scarf": false }` trong `package.json`. | Gói đi theo `swagger-ui-dist` của `@nestjs/swagger`; script gửi thống kê lượt cài ra dịch vụ ngoài. npm 11 đã chặn mặc định, ghi `false` để rõ ý và hết cảnh báo khi cài. | 2026-12-24 |

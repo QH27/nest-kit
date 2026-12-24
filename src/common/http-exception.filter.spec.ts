@@ -9,12 +9,21 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host.js';
+import { RefreshTokenError } from '@nestjs/authentication';
+import { ThrottlerException } from '@nestjs/throttler';
 import { HttpExceptionFilter } from './http-exception.filter.js';
 import { requestContext } from './request-context.js';
 import { ValidationFailedException } from './validation.js';
 
-function catchInRequest(exception: unknown) {
-  const response = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+// headers: header của response, tên viết thường như Node. Test đặt trước header mà nơi ném lỗi đã đặt.
+function catchInRequest(exception: unknown, headers = new Map<string, string>()) {
+  const response = {
+    status: vi.fn().mockReturnThis(),
+    json: vi.fn(),
+    getHeader: (name: string) => headers.get(name.toLowerCase()),
+    getHeaderNames: () => [...headers.keys()],
+    setHeader: (name: string, value: string) => headers.set(name.toLowerCase(), value),
+  };
   requestContext.run({ requestId: 'req-1' }, () => {
     new HttpExceptionFilter().catch(exception, new ExecutionContextHost([{}, response]));
   });
@@ -77,6 +86,39 @@ describe('HttpExceptionFilter', () => {
       message: 'Sai email hoặc mật khẩu',
       requestId: 'req-1',
     });
+  });
+
+  it.each(['invalid', 'expired', 'reused'] as const)(
+    'RefreshTokenError reason %s (interceptor của gói đổi thành 401, lỗi gốc ở cause) trả refresh_token_%s',
+    (reason) => {
+      const exception = new UnauthorizedException(`Refresh token ${reason}`, { cause: new RefreshTokenError(reason) });
+
+      expect(catchInRequest(exception).body).toEqual({
+        statusCode: 401,
+        errorCode: `refresh_token_${reason}`,
+        message: `Refresh token ${reason}`,
+        requestId: 'req-1',
+      });
+    },
+  );
+
+  it('429 của throttler có tên (chỉ có Retry-After-account) được thêm header Retry-After cùng giá trị', () => {
+    const headers = new Map([['retry-after-account', '900']]);
+
+    catchInRequest(new ThrottlerException(), headers);
+
+    expect(headers.get('retry-after')).toBe('900');
+  });
+
+  it('429 đã có Retry-After thì giữ nguyên', () => {
+    const headers = new Map([
+      ['retry-after', '60'],
+      ['retry-after-account', '900'],
+    ]);
+
+    catchInRequest(new ThrottlerException(), headers);
+
+    expect(headers.get('retry-after')).toBe('60');
   });
 
   it.each([

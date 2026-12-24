@@ -1,8 +1,13 @@
 import { Controller, Get, UseFilters } from '@nestjs/common';
+import { Public } from '@nestjs/authentication';
 import { HealthCheck, HealthCheckService, PrismaHealthIndicator } from '@nestjs/terminus';
+import { SkipThrottle } from '@nestjs/throttler';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { HealthCheckExceptionFilter } from './health-check.filter.js';
 
+// Load balancer và orchestrator gọi không có token, gọi thường xuyên: bỏ đăng nhập và rate limit.
+@Public()
+@SkipThrottle()
 @Controller()
 @UseFilters(HealthCheckExceptionFilter)
 export class HealthController {

@@ -1,4 +1,5 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, HttpException, Logger } from '@nestjs/common';
+import { RefreshTokenError } from '@nestjs/authentication';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { currentRequestId } from './request-context.js';
@@ -51,17 +52,38 @@ const errorCodesByStatus = new Map<number, readonly ErrorCode[]>([
   [429, ['rate_limited']],
 ]);
 
+function requestedErrorCode(exception: HttpException): unknown {
+  // TokenService.refresh() ném RefreshTokenError. Interceptor của @nestjs/authentication đổi nó thành 401
+  // không có errorCode và giữ lỗi gốc ở cause: lấy errorCode theo reason (invalid, expired, reused).
+  if (exception.cause instanceof RefreshTokenError) {
+    return `refresh_token_${exception.cause.reason}`;
+  }
+  const response = exception.getResponse();
+  return typeof response === 'object' && 'errorCode' in response ? response.errorCode : undefined;
+}
+
 function contractErrorCode(exception: HttpException): ErrorCode | undefined {
   const codes = errorCodesByStatus.get(exception.getStatus());
   if (codes === undefined) {
     return undefined;
   }
-  const response = exception.getResponse();
-  const requested = typeof response === 'object' && 'errorCode' in response ? response.errorCode : undefined;
+  const requested = requestedErrorCode(exception);
   if (requested === undefined && codes.length === 1) {
     return codes[0];
   }
   return codes.find((code) => code === requested);
+}
+
+// Throttler có tên (account) chỉ gửi header Retry-After-<tên>; contract cần đúng header Retry-After.
+function setRetryAfter(response: Response): void {
+  if (response.getHeader('Retry-After') !== undefined) {
+    return;
+  }
+  const named = response.getHeaderNames().find((name) => name.startsWith('retry-after-'));
+  const seconds = named === undefined ? undefined : response.getHeader(named);
+  if (seconds !== undefined) {
+    response.setHeader('Retry-After', seconds);
+  }
 }
 
 // Filter toàn cục duy nhất (APP_FILTER). Đổi mọi lỗi sang body của contract, bảng ở docs/ARCHITECTURE.md mục 6.
@@ -72,7 +94,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
   catch(exception: unknown, host: ArgumentsHost): void {
     const body = this.toErrorResponse(exception);
-    host.switchToHttp().getResponse<Response>().status(body.statusCode).json(body);
+    const response = host.switchToHttp().getResponse<Response>();
+    if (body.statusCode === 429) {
+      setRetryAfter(response);
+    }
+    response.status(body.statusCode).json(body);
   }
 
   private toErrorResponse(exception: unknown): ErrorResponse {

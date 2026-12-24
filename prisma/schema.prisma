@@ -46,6 +46,8 @@ model RefreshToken {
   claims          Json?
 
   @@index([userId])
+  // saveRefreshToken() xóa token có family_expires_at đã qua.
+  @@index([familyExpiresAt])
   @@map("refresh_tokens")
 }
 

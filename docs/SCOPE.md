@@ -13,18 +13,18 @@ Dòng format: `- [ ] Việc | file dự kiến | nguồn: ghi chú`
 ## Nền
 
 - [x] Validate env | `src/config/env.schema.ts` | có sẵn: `@nestjs/config` với `validationSchema` Zod
-- [ ] Exception filter | `src/common/http-exception.filter.ts` | ghép lại: đổi lỗi của Nest, auth, throttler sang contract
+- [x] Exception filter | `src/common/http-exception.filter.ts` | ghép lại: đổi lỗi của Nest, auth, throttler sang contract
 - [x] Request ID trong log | `src/common/request-id.middleware.ts`, `src/common/request-context.ts`, `src/common/logger.ts` | tự viết: middleware, AsyncLocalStorage, `ConsoleLogger` JSON
-- [ ] Swagger | `src/common/swagger.ts`, `src/main.ts` | có sẵn: `@nestjs/swagger`, Zod 4.2+ tự sinh schema
-- [ ] Health check | `src/infra/health/` | ghép lại: `@nestjs/terminus` với `PrismaHealthIndicator`, indicator Redis tự viết
-- [ ] Tắt an toàn | `src/main.ts`, `src/worker.ts` | có sẵn: `enableShutdownHooks()`, `gracefulShutdownTimeoutMs` của terminus
+- [x] Swagger | `src/common/swagger.ts`, `src/main.ts` | có sẵn: `@nestjs/swagger`, Zod 4.2+ tự sinh schema
+- [ ] Health check | `src/infra/health/` | ghép lại: `@nestjs/terminus` với `PrismaHealthIndicator`, indicator Redis tự viết. Đã có `/health` và `/ready` kiểm database (giai đoạn 2); indicator Redis làm ở giai đoạn 4
+- [ ] Tắt an toàn | `src/main.ts`, `src/worker.ts` | có sẵn: `enableShutdownHooks()`, `gracefulShutdownTimeoutMs` của terminus. API đã có (giai đoạn 2); `src/worker.ts` làm ở giai đoạn 4
 
 ## Auth
 
-- [ ] Đăng ký | `src/modules/auth/auth.controller.ts`, `src/modules/auth/credentials.service.ts` | ghép lại: `PasswordHasher`, `TokenService` của `@nestjs/authentication`
-- [ ] Đăng nhập | `src/modules/auth/auth.controller.ts`, `src/modules/auth/credentials.service.ts` | ghép lại: `PasswordHasher.verify()` chống lộ email, `TokenService.issue()`
-- [ ] Xoay vòng refresh token | `src/modules/auth/prisma-authentication.store.ts` | ghép lại: `TokenService.refresh()`, store Prisma, `authenticationStoreContract()`
-- [ ] Đăng xuất mọi thiết bị | `src/modules/auth/auth.controller.ts` | có sẵn: `TokenService.revokeAll()`
+- [x] Đăng ký | `src/modules/auth/auth.controller.ts`, `src/modules/auth/credentials.service.ts` | ghép lại: `PasswordHasher`, `TokenService` của `@nestjs/authentication`
+- [x] Đăng nhập | `src/modules/auth/auth.controller.ts`, `src/modules/auth/credentials.service.ts` | ghép lại: `PasswordHasher.verify()` chống lộ email, `TokenService.issue()`
+- [x] Xoay vòng refresh token | `src/modules/auth/prisma-authentication.store.ts` | ghép lại: `TokenService.refresh()`, store Prisma, `authenticationStoreContract()`
+- [x] Đăng xuất mọi thiết bị | `src/modules/auth/auth.controller.ts` | có sẵn: `TokenService.revokeAll()`
 - [ ] Phân quyền theo vai trò | `src/modules/products/products.policy.ts` | có sẵn: `@nestjs/authorization`, `@Can()`
 - [ ] Phân quyền theo chủ sở hữu | `src/modules/products/products.policy.ts`, `src/modules/products/products.service.ts` | có sẵn: `AuthorizationService.authorize()` sau khi nạp bản ghi
 - [ ] OTP | `src/modules/auth/` | ghép lại: MFA TOTP và mã qua email của `@nestjs/authentication`, store `mfa`, `magicLinkCodes`; chốt contract trước khi làm
